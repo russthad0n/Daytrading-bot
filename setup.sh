@@ -1,0 +1,97 @@
+cd /root
+[ -d day-trader-skill ] || { git clone -q https://github.com/Jakeschincariol/day-trader-skill.git && git -C day-trader-skill checkout -q 3d0f4ef; } || true
+mkdir -p .claude/skills autotrader && cp -r day-trader-skill/trader-* .claude/skills/ 2>/dev/null || true
+cat > autotrader/bot.py <<'BOTEOF'
+#!/usr/bin/env python3
+# Paper auto-trader: opening-range breakouts via the trader-* skills, sent to Alpaca PAPER. Usage: bot.py run|flatten|report
+import datetime as dt, json, os, subprocess, sys, time, urllib.request, urllib.error, urllib.parse
+from zoneinfo import ZoneInfo
+SK = os.path.expanduser("~/.claude/skills"); HOME = os.path.expanduser("~/autotrader")
+API = "https://paper-api.alpaca.markets/v2"; NY = ZoneInfo("America/New_York"); STATE = "trader/state/broker.json"
+WATCH = "AAPL MSFT NVDA AMD TSLA META AMZN GOOGL NFLX AVGO PLTR MU COIN JPM XOM UBER".split()
+CFG = {"budget": 5000, "cash_buffer_pct": 10, "max_position_pct": 75, "max_order_usd": 4000, "min_order_usd": 5,
+       "max_loss_per_trade_usd": 50, "max_daily_loss_usd": 150, "max_trades_per_day": 3, "max_orders_per_day": 10,
+       "min_reward_risk": 1.0, "require_stop": True, "no_entries_before": "09:45", "no_entries_after": "11:00",
+       "flat_by": "15:55", "fractional": False, "broker": "alpaca", "paper": True, "blocked": [], "pdt_guard": False,
+       "allow_options": False, "allow_margin": False, "allow_short": False}
+def now(): return dt.datetime.now(NY)
+def log(msg):
+    line = "%s  %s" % (now().strftime("%Y-%m-%d %H:%M:%S ET"), msg); print(line, flush=True)
+    with open("trader/bot.log", "a") as f: f.write(line + "\n")
+def skill(*args):
+    r = subprocess.run([sys.executable, *args], capture_output=True, text=True, timeout=120)
+    return r.returncode, r.stdout + r.stderr
+def api(method, path, body=None):
+    if "paper-api" not in API: raise SystemExit("refusing: not the paper endpoint")
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(API + path, method=method, headers={"Content-Type": "application/json"}, data=data)
+    with urllib.request.urlopen(req, timeout=20) as r: t = r.read(); return json.loads(t) if t else {}
+def load(p, d):
+    try: return json.load(open(p))
+    except (OSError, ValueError): return d
+def save(p, obj): json.dump(obj, open(p, "w"), indent=2)
+def parse(out):
+    try: return json.loads(out[out.index("{"):])
+    except ValueError: return None
+def try_symbol(sym, today):
+    e = parse(skill(SK + "/trader-entry/entry.py", "check", sym, "--json")[1])
+    if not e or e.get("status") != "triggered": return
+    if (e.get("minutes_since") or 0) > 10: return log("%s: triggered at %s, too late to chase" % (sym, e["trigger"]["time"]))
+    for f in ("trader/entry.json", "trader/plan.json", "trader/orders.json"):
+        if os.path.exists(f): os.remove(f)  # never act on a stale plan
+    steps = [[SK + "/trader-entry/entry.py", "check", sym, "--write"], [SK + "/trader-exit/exit.py", "plan", "--write"],
+             [SK + "/trader-budget/size.py", "--write"], [SK + "/trader-risk/check.py", "--json"]]
+    for s in steps:
+        rc, out = skill(*s)
+        if rc and "check.py" not in s[0]: return log("%s: no trade, %s said: %s" % (sym, s[0].split("/")[-2], out.strip()[-200:]))
+    v = parse(out)
+    if not v or not v.get("pass") or v.get("block"):
+        why = "; ".join(str(x) for r in (v or {}).get("results", []) for x in (r.get("reasons") or []))
+        return log("%s: BLOCKED by risk check: %s" % (sym, why or out.strip()[-200:]))
+    o = load("trader/orders.json", {})["orders"][0]; p = o["plan"]
+    body = {"symbol": o["symbol"], "qty": o["qty"], "side": "buy", "type": "market", "time_in_force": "day",
+            "order_class": "bracket", "take_profit": {"limit_price": o["take_profit_limit_price"]},
+            "stop_loss": {"stop_price": o["stop_loss_stop_price"]}}
+    try: status, oid = "placed", api("POST", "/orders", body).get("id")
+    except urllib.error.HTTPError as err: status, oid = "failed", err.read().decode()[:200]
+    st = load(STATE, {"orders": []})
+    st["orders"].append({"at": now().isoformat(), "date": today, "symbol": sym, "side": "buy", "qty": o["qty"], "kind": "entry",
+                         "max_loss": p["max_loss"], "stop": p["stop"], "status": status, "broker_order_id": oid,
+                         "reply": "standing approval: paper auto-trader"})
+    save(STATE, st)
+    log("%s: %s BUY %s @ ~%s  stop %s  target %s  max loss $%s  (%s)" % (sym, status.upper(), o["qty"], p["entry"],
+        p["stop"], p["target"], p["max_loss"], oid))
+def run():
+    clock = api("GET", "/clock"); today = now().date().isoformat()
+    if not clock.get("is_open") and clock.get("next_open", "")[:10] != today: return log("market closed today; nothing to do")
+    stop_at = now().replace(hour=11, minute=0, second=0, microsecond=0)
+    log("bot started: watching %d stocks for opening-range breakouts until 11:00 ET" % len(WATCH))
+    while now() < stop_at:
+        n = now(); wait = (5 - n.minute % 5) * 60 - n.second + 20  # just after each 5-minute bar closes
+        if n.hour * 60 + n.minute >= 9 * 60 + 50:
+            mine = [r for r in load(STATE, {"orders": []})["orders"] if r.get("date") == today]
+            if sum(r["status"] == "placed" for r in mine) >= CFG["max_trades_per_day"]: return log("max trades for today reached; done")
+            for sym in WATCH:
+                if sym not in {r["symbol"] for r in mine}: try_symbol(sym, today)
+        time.sleep(max(30, wait))
+    log("entry window closed (11:00 ET); Alpaca's stop/target orders run until flatten at 15:50 ET")
+def flatten():
+    res = api("DELETE", "/positions?cancel_orders=true")
+    log("flatten: closed %d position(s), cancelled open orders" % len(res or []))
+def report():
+    start = now().replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    orders = api("GET", "/orders?status=all&nested=true&limit=100&after=" + urllib.parse.quote(start))
+    acct = api("GET", "/account"); pos = api("GET", "/positions")
+    print("Account equity $%s (cash $%s). Open positions: %s" % (acct["equity"], acct["cash"],
+          ", ".join("%s %s sh, P/L $%s" % (p["symbol"], p["qty"], p["unrealized_pl"]) for p in pos) or "none"))
+    for o in orders:
+        for x in [o] + (o.get("legs") or []):
+            print("  %s %s %s %s  status=%s  filled %s @ %s  %s" % (x["symbol"], x["side"], x["qty"], x["type"],
+                  x["status"], x.get("filled_qty"), x.get("filled_avg_price"), (x.get("filled_at") or "")[11:16]))
+    if not orders: print("  no orders today")
+    lines = [l for l in open("trader/bot.log") if l.startswith(now().date().isoformat())] if os.path.exists("trader/bot.log") else []
+    print("\nBot log:\n" + ("".join(lines) or "  (nothing today)"))
+if __name__ == "__main__":
+    os.makedirs(HOME + "/trader/state", exist_ok=True); os.chdir(HOME); save("trader/config.json", CFG)
+    {"run": run, "flatten": flatten, "report": report}[(sys.argv + ["report"])[1]]()
+BOTEOF
