@@ -29,10 +29,26 @@ def save(p, obj): json.dump(obj, open(p, "w"), indent=2)
 def parse(out):
     try: return json.loads(out[out.index("{"):])
     except ValueError: return None
+def todays(today): return [r for r in load(STATE, {"orders": []})["orders"] if r.get("date") == today]
+def write_portfolio(today):
+    # Trades share one budget: cash = budget minus what today's placed buys cost, positions at cost.
+    placed = [r for r in todays(today) if r["status"] == "placed"]
+    pos = [{"symbol": r["symbol"], "shares": float(r["qty"]),
+            "lots": [{"shares": float(r["qty"]), "cost": float(r["qty"]) * r.get("entry", r["stop"])}]} for r in placed]
+    save("trader/portfolio.json", {"cash": round(CFG["budget"] - sum(p["lots"][0]["cost"] for p in pos), 2), "positions": pos})
+def breakouts(today, seen):
+    # Fresh breakouts this bar, strongest volume first (volume_x = breakout bar volume vs the range bars' average).
+    hits = []
+    for sym in WATCH:
+        if sym in seen: continue
+        e = parse(skill(SK + "/trader-entry/entry.py", "check", sym, "--json")[1])
+        if not e or e.get("status") != "triggered": continue
+        seen.add(sym)
+        if (e.get("minutes_since") or 0) > 10: log("%s: triggered at %s, too late to chase" % (sym, e["trigger"]["time"])); continue
+        hits.append((e["trigger"].get("volume_x") or 0, sym))
+    return sorted(hits, reverse=True)
 def try_symbol(sym, today):
-    e = parse(skill(SK + "/trader-entry/entry.py", "check", sym, "--json")[1])
-    if not e or e.get("status") != "triggered": return
-    if (e.get("minutes_since") or 0) > 10: return log("%s: triggered at %s, too late to chase" % (sym, e["trigger"]["time"]))
+    write_portfolio(today)
     for f in ("trader/entry.json", "trader/plan.json", "trader/orders.json"):
         if os.path.exists(f): os.remove(f)  # never act on a stale plan
     steps = [[SK + "/trader-entry/entry.py", "check", sym, "--write"], [SK + "/trader-exit/exit.py", "plan", "--write"],
@@ -52,7 +68,7 @@ def try_symbol(sym, today):
     except urllib.error.HTTPError as err: status, oid = "failed", err.read().decode()[:200]
     st = load(STATE, {"orders": []})
     st["orders"].append({"at": now().isoformat(), "date": today, "symbol": sym, "side": "buy", "qty": o["qty"], "kind": "entry",
-                         "max_loss": p["max_loss"], "stop": p["stop"], "status": status, "broker_order_id": oid,
+                         "max_loss": p["max_loss"], "stop": p["stop"], "entry": p["entry"], "status": status, "broker_order_id": oid,
                          "reply": "standing approval: paper auto-trader"})
     save(STATE, st)
     log("%s: %s BUY %s @ ~%s  stop %s  target %s  max loss $%s  (%s)" % (sym, status.upper(), o["qty"], p["entry"],
@@ -62,13 +78,15 @@ def run():
     if not clock.get("is_open") and clock.get("next_open", "")[:10] != today: return log("market closed today; nothing to do")
     stop_at = now().replace(hour=11, minute=0, second=0, microsecond=0)
     log("bot started: watching %d stocks for opening-range breakouts until 11:00 ET" % len(WATCH))
+    seen = {r["symbol"] for r in todays(today)}
     while now() < stop_at:
         n = now(); wait = (5 - n.minute % 5) * 60 - n.second + 20  # just after each 5-minute bar closes
         if n.hour * 60 + n.minute >= 9 * 60 + 50:
-            mine = [r for r in load(STATE, {"orders": []})["orders"] if r.get("date") == today]
-            if sum(r["status"] == "placed" for r in mine) >= CFG["max_trades_per_day"]: return log("max trades for today reached; done")
-            for sym in WATCH:
-                if sym not in {r["symbol"] for r in mine}: try_symbol(sym, today)
+            for vx, sym in breakouts(today, seen):
+                if sum(r["status"] == "placed" for r in todays(today)) >= CFG["max_trades_per_day"]:
+                    log("%s: SKIPPED, ranked lower (volume %.1fx); daily trade limit reached" % (sym, vx)); continue
+                log("%s: breakout, volume %.1fx" % (sym, vx)); try_symbol(sym, today)
+            if sum(r["status"] == "placed" for r in todays(today)) >= CFG["max_trades_per_day"]: return log("max trades for today reached; done")
         time.sleep(max(30, wait))
     log("entry window closed (11:00 ET); Alpaca's stop/target orders run until flatten at 15:50 ET")
 def flatten():

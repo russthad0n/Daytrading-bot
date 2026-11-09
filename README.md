@@ -16,7 +16,8 @@ Not financial advice. Most people who day trade lose money.
 
 ## Limits (in `bot.py`, `CFG`)
 
-- $5,000 budget, $50 max loss per trade, $150 max risk per day, 3 trades per day
+- $5,000 budget shared by the day's trades (10% kept as a cash buffer), $50 max loss per trade, $150 max risk per day, 3 trades per day
+- When more breakouts fire than trades are left, it takes the ones with the heaviest breakout volume and logs the ones it skipped
 - Long only: no shorting, margin or options
 - No chasing: skips breakouts noticed more than 10 minutes late
 - Take profit at 2× the risk; stop at the middle of the opening range
@@ -25,7 +26,7 @@ Not financial advice. Most people who day trade lose money.
 ## Files
 
 - `bot.py` — the bot: `python3 bot.py run | flatten | report`
-- `setup.sh` — rebuilds the skills and the bot on a fresh cloud machine (same text as the Claude environment's setup script)
+- `setup.sh` — on a fresh cloud machine: installs the skills (pinned) and copies `bot.py` to `/root/autotrader/` (same text as the Claude environment's setup script)
 - `logs/` — one file per trading day
 
 ## Keys
