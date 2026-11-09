@@ -16,7 +16,7 @@ Not financial advice. Most people who day trade lose money.
 
 ## Limits (in `bot.py`, `CFG`)
 
-- $10,000 budget shared by the day's trades (10% kept as a cash buffer), $100 max loss per trade, $300 max risk per day, $7,500 max per order, 3 trades per day
+- $15,000 budget shared by the day's trades (10% kept as a cash buffer), $100 max loss per trade, $300 max risk per day, $7,500 max per order, 3 trades per day
 - When more breakouts fire than trades are left, it takes the ones with the heaviest breakout volume and logs the ones it skipped
 - Long only: no shorting, margin or options
 - No chasing: skips breakouts noticed more than 10 minutes late
