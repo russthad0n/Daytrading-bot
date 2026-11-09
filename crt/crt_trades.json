@@ -1,0 +1,238 @@
+[
+ {
+  "date": "2026-09-03",
+  "side": "long",
+  "grade": "C",
+  "score": 3,
+  "entry_time": "03:00",
+  "entry": 29204.5,
+  "stop": 28927.25,
+  "target": 29571.25,
+  "risk_pts": 277.25,
+  "result": "target",
+  "points": 365.75,
+  "R": 1.32,
+  "fails": [
+   "strong_close",
+   "trend",
+   "fvg",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-09-09",
+  "side": "long",
+  "grade": "C",
+  "score": 3,
+  "entry_time": "02:00",
+  "entry": 29629.25,
+  "stop": 29424.75,
+  "target": 29704.5,
+  "risk_pts": 204.5,
+  "result": "stop",
+  "points": -205.5,
+  "R": -1.0,
+  "fails": [
+   "strong_close",
+   "key_level",
+   "trend",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-09-09",
+  "side": "short",
+  "grade": "B",
+  "score": 4,
+  "entry_time": "03:00",
+  "entry": 29572.25,
+  "stop": 29764.75,
+  "target": 29468.0,
+  "risk_pts": 192.5,
+  "result": "target",
+  "points": 103.25,
+  "R": 0.54,
+  "fails": [
+   "key_level",
+   "fvg",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-09-15",
+  "side": "short",
+  "grade": "C",
+  "score": 2,
+  "entry_time": "03:00",
+  "entry": 29327.5,
+  "stop": 29604.5,
+  "target": 29048.5,
+  "risk_pts": 277.0,
+  "result": "close",
+  "points": 49.5,
+  "R": 0.18,
+  "fails": [
+   "strong_close",
+   "key_level",
+   "trend",
+   "fvg",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-09-17",
+  "side": "long",
+  "grade": "C",
+  "score": 2,
+  "entry_time": "02:15",
+  "entry": 29444.0,
+  "stop": 29053.0,
+  "target": 29495.25,
+  "risk_pts": 391.0,
+  "result": "target",
+  "points": 50.25,
+  "R": 0.13,
+  "fails": [
+   "strong_close",
+   "key_level",
+   "trend",
+   "fvg",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-09-25",
+  "side": "long",
+  "grade": "C",
+  "score": 3,
+  "entry_time": "02:00",
+  "entry": 30887.0,
+  "stop": 30370.0,
+  "target": 31094.75,
+  "risk_pts": 517.0,
+  "result": "close",
+  "points": 33.75,
+  "R": 0.07,
+  "fails": [
+   "strong_close",
+   "key_level",
+   "fvg",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-10-02",
+  "side": "short",
+  "grade": "C",
+  "score": 3,
+  "entry_time": "02:15",
+  "entry": 30864.0,
+  "stop": 31151.5,
+  "target": 30512.25,
+  "risk_pts": 287.5,
+  "result": "stop",
+  "points": -288.5,
+  "R": -1.0,
+  "fails": [
+   "strong_close",
+   "trend",
+   "fvg",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-10-05",
+  "side": "short",
+  "grade": "C",
+  "score": 3,
+  "entry_time": "02:30",
+  "entry": 31013.0,
+  "stop": 31282.5,
+  "target": 30529.25,
+  "risk_pts": 269.5,
+  "result": "stop",
+  "points": -270.5,
+  "R": -1.0,
+  "fails": [
+   "strong_close",
+   "trend",
+   "fvg",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-10-08",
+  "side": "long",
+  "grade": "B",
+  "score": 4,
+  "entry_time": "04:15",
+  "entry": 31273.75,
+  "stop": 31143.0,
+  "target": 31616.5,
+  "risk_pts": 130.75,
+  "result": "stop",
+  "points": -131.75,
+  "R": -1.01,
+  "fails": [
+   "strong_close",
+   "key_level",
+   "fvg"
+  ]
+ },
+ {
+  "date": "2026-10-26",
+  "side": "long",
+  "grade": "B",
+  "score": 4,
+  "entry_time": "04:30",
+  "entry": 29180.0,
+  "stop": 28987.0,
+  "target": 29993.25,
+  "risk_pts": 193.0,
+  "result": "close",
+  "points": 286.5,
+  "R": 1.48,
+  "fails": [
+   "strong_close",
+   "trend",
+   "fvg"
+  ]
+ },
+ {
+  "date": "2026-10-29",
+  "side": "short",
+  "grade": "B",
+  "score": 4,
+  "entry_time": "02:15",
+  "entry": 29673.75,
+  "stop": 30178.0,
+  "target": 29288.0,
+  "risk_pts": 504.25,
+  "result": "target",
+  "points": 384.75,
+  "R": 0.76,
+  "fails": [
+   "strong_close",
+   "fvg",
+   "rr2"
+  ]
+ },
+ {
+  "date": "2026-11-09",
+  "side": "long",
+  "grade": "B",
+  "score": 5,
+  "entry_time": "03:30",
+  "entry": 27080.75,
+  "stop": 26366.5,
+  "target": 28620.75,
+  "risk_pts": 714.25,
+  "result": "close",
+  "points": 991.5,
+  "R": 1.39,
+  "fails": [
+   "strong_close",
+   "trend"
+  ]
+ }
+]
