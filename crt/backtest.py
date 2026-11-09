@@ -61,7 +61,8 @@ def daily(hourly):
         days[k] = [o, h, l, c] if d is None else [d[0], max(d[1], h), min(d[2], l), c]
     return sorted(days.items())
 
-def grade_and_trade(D, i, m15, side):
+def grade_and_trade(D, i, m15, side, cost=None):
+    cost = COST if cost is None else cost
     (d1, (o1, h1, l1, c1)), (d2, (o2, h2, l2, c2)), (d3, _) = D[i - 2], D[i - 1], D[i]
     s = 1 if side == "long" else -1
     if side == "long" and not (l2 < l1 and l1 < c2 < h1): return None
@@ -97,7 +98,7 @@ def grade_and_trade(D, i, m15, side):
     for b in day[j + 1:]:
         if (s == 1 and b[3] <= stop) or (s == -1 and b[2] >= stop): out, exit_px, exit_ts = "stop", stop, b[0]; break
         if (s == 1 and b[2] >= target) or (s == -1 and b[3] <= target): out, exit_px, exit_ts = "target", target, b[0]; break
-    pts = (exit_px - px) * s - COST
+    pts = (exit_px - px) * s - cost
     score = sum(checks.values())
     g = "A+" if score == 7 else "A" if score == 6 else "B" if score >= 4 else "C"
     return {"date": str(d3), "side": side, "grade": g, "score": score, "entry_time": ts.strftime("%H:%M"),
