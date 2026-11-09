@@ -5,8 +5,8 @@ from zoneinfo import ZoneInfo
 SK = os.path.expanduser("~/.claude/skills"); HOME = os.path.expanduser("~/autotrader")
 API = "https://paper-api.alpaca.markets/v2"; NY = ZoneInfo("America/New_York"); STATE = "trader/state/broker.json"
 WATCH = "AAPL MSFT NVDA AMD TSLA META AMZN GOOGL NFLX AVGO PLTR MU COIN JPM XOM UBER".split()
-CFG = {"budget": 10000, "cash_buffer_pct": 10, "max_position_pct": 75, "max_order_usd": 4000, "min_order_usd": 5,
-       "max_loss_per_trade_usd": 50, "max_daily_loss_usd": 150, "max_trades_per_day": 3, "max_orders_per_day": 10,
+CFG = {"budget": 10000, "cash_buffer_pct": 10, "max_position_pct": 75, "max_order_usd": 7500, "min_order_usd": 5,
+       "max_loss_per_trade_usd": 100, "max_daily_loss_usd": 300, "max_trades_per_day": 3, "max_orders_per_day": 10,
        "min_reward_risk": 1.0, "require_stop": True, "no_entries_before": "09:45", "no_entries_after": "11:00",
        "flat_by": "15:55", "fractional": False, "broker": "alpaca", "paper": True, "blocked": [], "pdt_guard": False,
        "allow_options": False, "allow_margin": False, "allow_short": False}
