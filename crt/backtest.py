@@ -27,6 +27,27 @@ def bars(path):
         out.append((dt.datetime.fromtimestamp(t, NY), o, h, l, c))
     return out
 
+def duka(folder):
+    """Dukascopy 1-minute files (one UTC day each) -> 15-minute bars in New York time."""
+    import lzma, os, struct
+    out, cur = [], None
+    for name in sorted(os.listdir(folder)):
+        raw = open(os.path.join(folder, name), "rb").read()
+        if not raw: continue
+        b = lzma.decompress(raw); day = dt.datetime.fromisoformat(name[:10]).replace(tzinfo=dt.timezone.utc)
+        for k in range(len(b) // 24):
+            sec, o, c, l, h, v = struct.unpack(">5if", b[k * 24:k * 24 + 24])
+            if v == 0 and o == c == l == h: continue  # no trading that minute
+            ts = (day + dt.timedelta(seconds=sec)).astimezone(NY)
+            key = ts.replace(minute=ts.minute - ts.minute % 15, second=0)
+            o, h, l, c = o / 1000, h / 1000, l / 1000, c / 1000
+            if cur and cur[0] == key: cur = [key, cur[1], max(cur[2], h), min(cur[3], l), c]
+            else:
+                if cur: out.append(tuple(cur))
+                cur = [key, o, h, l, c]
+    if cur: out.append(tuple(cur))
+    return out
+
 def session(ts):  # CME session date: a bar at/after 6 PM belongs to the next day's session
     d = ts.date() + dt.timedelta(days=1) if ts.hour >= 18 else ts.date()
     while d.weekday() >= 5: d += dt.timedelta(days=1)
@@ -84,8 +105,9 @@ def grade_and_trade(D, i, m15, side):
             "result": out, "points": round(pts, 2), "R": round(pts / risk, 2), "fails": [k for k, v in checks.items() if not v]}
 
 def main(h_path, m_path):
-    D = daily(bars(h_path)); m15 = bars(m_path)
-    first = session(m15[0][0])
+    if h_path == "duka": m15 = duka(m_path); D = daily(m15)
+    else: D = daily(bars(h_path)); m15 = bars(m_path)
+    first = D[21][0] if h_path == "duka" else session(m15[0][0])  # need 20 days of history for the trend check
     trades = [t for i in range(2, len(D)) if D[i][0] > first for side in ("long", "short")
               for t in [grade_and_trade(D, i, m15, side)] if t]
     for t in trades:
