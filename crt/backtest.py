@@ -5,12 +5,12 @@ Daily candle = CME session, 6 PM to 5 PM New York time (as on most futures chart
 Setup (bullish; bearish is the mirror):
   candle 1 = range (H1, L1); candle 2 sweeps below L1 and closes back inside the range.
 Trade on candle 3 (the next session), on 15-minute candles:
-  entry  = first 15m candle in London (2-5 AM NY) or the NY open (8:30-11 AM) that closes above the high of the 4 candles before it (structure break)
+  entry  = first 15m candle (any time from the 6 PM open until 3:30 PM New York) that closes above the high of the 4 candles before it (structure break)
   stop   = the low of candle 2 (beyond the sweep), target = H1 (other side of the range)
   exit   = stop, target, or the end of candle 3's session (5 PM New York)
 Grade (7 checks): 1 sweep + close inside, 2 strong close (beyond the range midpoint), 3 the sweep also
 takes the low of the 5 sessions before candle 1, 4 with the trend (close vs 20-day average),
-5 the break candle leaves a fair value gap, 6 entry in London (2-5 AM NY) or NY open (8:30-11 AM),
+5 the break candle leaves a fair value gap, 6 entry in London (2-5 AM NY), NY open (8:30-11 AM) or NY afternoon (1:30-3:30 PM),
 7 reward:risk at entry >= 2.  A+ = 7/7, A = 6, B = 4-5, C = 3 or less.
 Costs: 1 NQ point per round trip (commission + slippage). Same-candle stop and target = stop first.
 """
@@ -83,7 +83,7 @@ def grade_and_trade(D, i, m15, side, cost=None):
         if (s == 1 and (l <= stop or h >= target)) or (s == -1 and (h >= stop or l <= target)): return None  # done before any entry
         prev = day[j - 4:j]
         tm = ts.hour * 60 + ts.minute
-        if not (120 <= tm < 300 or 510 <= tm < 660): continue  # only look for entries in London or the NY open
+        if 930 <= tm < 1080: continue  # no new entries in the last 90 minutes before the 5 PM close
         if (s == 1 and c > max(b[2] for b in prev)) or (s == -1 and c < min(b[3] for b in prev)):
             entry = (j, ts, c); break
     if not entry: return None
@@ -92,7 +92,7 @@ def grade_and_trade(D, i, m15, side, cost=None):
     if risk <= 0: return None
     fvg = (day[j][3] > day[j - 2][2]) if s == 1 else (day[j][2] < day[j - 2][3])
     t = ts.hour * 60 + ts.minute
-    checks.update({"fvg": fvg, "session": 120 <= t < 300 or 510 <= t < 660,
+    checks.update({"fvg": fvg, "session": 120 <= t < 300 or 510 <= t < 660 or 810 <= t < 930,
                    "rr2": (target - px) * s / risk >= 2})
     out, exit_px, exit_ts = "close", day[-1][4], day[-1][0]
     for b in day[j + 1:]:
