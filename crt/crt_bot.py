@@ -16,6 +16,7 @@ MARKETS = {"NQ": ("NQ=F", "MNQ", 2.0, 1.0), "ES": ("ES=F", "MES", 5.0, 0.5),
            "GC": ("GC=F", "MGC", 10.0, 0.3), "YM": ("YM=F", "MYM", 0.5, 2.0)}
 TAKE = ("A+", "A", "B")
 MAX_RISK_USD = 500  # skip trades that risk more than this on 1 micro contract
+START_BALANCE = 10000  # pretend practice-account balance for the live ledger
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/%s?interval=%s&range=%s&includePrePost=true"
 
 UA = "Mozilla/5.0 (compatible; daytrading-bot-crt/1.0; paper-trading research)"
@@ -77,6 +78,12 @@ def stats(ts):
 
 def report():
     T = load()["trades"]
+    live = [t for t in T if t["source"] == "live" and t["taken"]]
+    pnl = sum(t["usd_1_micro"] for t in live)
+    print("== PRACTICE BALANCE: $%s  (started at $%s, %+.0f $ from %d live trades, 1 micro each)" % (
+        format(round(START_BALANCE + pnl, 2), ",.2f"), format(START_BALANCE, ","), pnl, len(live)))
+    bf = [t for t in T if t["source"] == "backfill" and t["taken"]]
+    if bf: print("   (backfill, last ~2 months before going live: %+.0f $ from %d trades)" % (sum(t["usd_1_micro"] for t in bf), len(bf)))
     for label, sel in (("ALL (backfill + live)", T), ("LIVE only", [t for t in T if t["source"] == "live"])):
         print("== %s" % label)
         print("  bot's trades (A+/A/B, <= $%d risk): %s" % (MAX_RISK_USD, stats([t for t in sel if t["taken"]])))
