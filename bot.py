@@ -61,6 +61,8 @@ def try_symbol(sym, today):
         why = "; ".join(str(x) for r in (v or {}).get("results", []) for x in (r.get("reasons") or []))
         return log("%s: BLOCKED by risk check: %s" % (sym, why or out.strip()[-200:]))
     o = load("trader/orders.json", {})["orders"][0]; p = o["plan"]
+    if p["max_loss"] < 0.25 * CFG["max_loss_per_trade_usd"]:  # leftover budget only buys a crumb; keep the slot
+        return log("%s: SKIPPED, budget left only allows %s share(s) (max loss $%s)" % (sym, o["qty"], p["max_loss"]))
     body = {"symbol": o["symbol"], "qty": o["qty"], "side": "buy", "type": "market", "time_in_force": "day",
             "order_class": "bracket", "take_profit": {"limit_price": o["take_profit_limit_price"]},
             "stop_loss": {"stop_price": o["stop_loss_stop_price"]}}
