@@ -1,0 +1,59 @@
+added 1 setups; ledger has 71
+== PRACTICE BALANCE: $10,000.00  (started at $10,000, +0 $ from 0 live trades, 1 micro each)
+   (backfill, last ~2 months before going live: +822 $ from 5 trades)
+== ALL (backfill + live)
+  bot's trades (A+/A/B, <= $500 risk):    5 trades  win  80%  avg +0.96R  total  +4.78R      +822 $ (1 micro)
+     evening          5 trades  win  80%  avg +0.96R  total  +4.78R      +822 $ (1 micro)
+     london           0 trades
+     ny_open          0 trades
+     ny_afternoon     0 trades
+     other            0 trades
+  NQ 
+     A+    0 trades
+     A     0 trades
+     B     3 trades  win  67%  avg +0.65R  total  +1.94R      +306 $ (1 micro)
+     C    15 trades  win  53%  avg -0.12R  total  -1.78R     +1097 $ (1 micro)
+  ES 
+     A+    0 trades
+     A     0 trades
+     B     2 trades  win 100%  avg +0.60R  total  +1.20R      +372 $ (1 micro)
+     C    13 trades  win  46%  avg +0.14R  total  +1.81R      +456 $ (1 micro)
+  GC 
+     A+    0 trades
+     A     0 trades
+     B     2 trades  win   0%  avg -1.00R  total  -2.01R     -1142 $ (1 micro)
+     C    19 trades  win  42%  avg -0.15R  total  -2.89R      -550 $ (1 micro)
+  YM 
+     A+    0 trades
+     A     0 trades
+     B     1 trades  win 100%  avg +2.48R  total  +2.48R      +275 $ (1 micro)
+     C    16 trades  win  50%  avg -0.11R  total  -1.75R      +504 $ (1 micro)
+== LIVE only
+  bot's trades (A+/A/B, <= $500 risk):    0 trades
+     evening          0 trades
+     london           0 trades
+     ny_open          0 trades
+     ny_afternoon     0 trades
+     other            0 trades
+  NQ 
+     A+    0 trades
+     A     0 trades
+     B     0 trades
+     C     0 trades
+  ES 
+     A+    0 trades
+     A     0 trades
+     B     0 trades
+     C     0 trades
+  GC 
+     A+    0 trades
+     A     0 trades
+     B     0 trades
+     C     0 trades
+  YM 
+     A+    0 trades
+     A     0 trades
+     B     0 trades
+     C     1 trades  win   0%  avg -0.64R  total  -0.64R      -132 $ (1 micro)
+== latest live setups
+  2026-11-11 YM short C  20:00 entry 52372.0 stop 52782.0 target 51385.0 -> close -0.64R (-132 $/micro)  (skipped: grade C)

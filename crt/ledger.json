@@ -1992,6 +1992,35 @@
    "skip_reason": "grade C",
    "window": "evening",
    "source": "backfill"
+  },
+  {
+   "date": "2026-11-11",
+   "side": "short",
+   "grade": "C",
+   "score": 2,
+   "entry_time": "20:00",
+   "entry": 52372.0,
+   "stop": 52782.0,
+   "target": 51385.0,
+   "risk_pts": 410.0,
+   "result": "close",
+   "points": -263.0,
+   "R": -0.64,
+   "fails": [
+    "strong_close",
+    "key_level",
+    "trend",
+    "fvg",
+    "session"
+   ],
+   "market": "YM",
+   "micro": "MYM",
+   "risk_usd": 205.0,
+   "usd_1_micro": -131.5,
+   "taken": false,
+   "skip_reason": "grade C",
+   "window": "evening",
+   "source": "live"
   }
  ]
 }
