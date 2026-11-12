@@ -1,24 +1,34 @@
 #!/usr/bin/env python3
-"""CRT paper-trading bot (simulated ledger): daily CRT setups, 15-minute entries, on NQ, ES, Gold and Dow futures.
+"""CRT paper-trading bot (simulated ledger) on micro futures. Two strategies, each with its own practice balance:
 
-Run once each weekday after the CME close (5 PM New York). For every finished session it finds the CRT setups,
-grades them A+ to C (see backtest.py), simulates the trade on 15-minute candles, and appends it to ledger.json.
-A+, A and B setups count as the bot's trades (1 per market per day, $500 max risk on 1 micro); C is only logged.
-Usage: crt_bot.py update [--backfill] | report
+  daily  - daily CRT (backtest.py), 15-minute entries, on MNQ, MES, MGC, MYM. 1 micro per trade.
+  4h     - 4-hour CRT v2 (crt4h.py), 15-minute entries, on MNQ, MES, MGC, MYM, M2K, MCL, SIL, M6E.
+           Graded on the 4 checks that helped in testing (strong close, key level swept, fair value gap, session):
+           A+ = sweep + all 4, A = 3 of 4, B = 2 of 4. Sized to about $150 of risk with whole micros.
+
+Rules for both: A+, A and B setups are traded; C is only logged. 1 trade per market per day per strategy.
+Skip a trade if 1 micro would risk more than $500. Fills are simulated on completed 15-minute candles.
+Run once each weekday after the CME close (5 PM New York).
+Usage: crt_bot.py update [--backfill=4h,daily] | report
 """
 import datetime as dt, json, os, sys, time, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import backtest as bt
+import crt4h
 
 HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, "data"); LEDGER = os.path.join(HERE, "ledger.json")
-# market: (Yahoo symbol, micro contract, $ per point for 1 micro, round-trip cost in points)
+# market: (Yahoo symbol, micro contract, $ per 1.00 price move for 1 micro, round-trip cost in price units)
 MARKETS = {"NQ": ("NQ=F", "MNQ", 2.0, 1.0), "ES": ("ES=F", "MES", 5.0, 0.5),
-           "GC": ("GC=F", "MGC", 10.0, 0.3), "YM": ("YM=F", "MYM", 0.5, 2.0)}
+           "GC": ("GC=F", "MGC", 10.0, 0.3), "YM": ("YM=F", "MYM", 0.5, 2.0),
+           "RTY": ("RTY=F", "M2K", 5.0, 0.3), "CL": ("CL=F", "MCL", 100.0, 0.03),
+           "SI": ("SI=F", "SIL", 1000.0, 0.01), "6E": ("6E=F", "M6E", 12500.0, 0.0001)}
+STRATS = {"daily": {"markets": ["NQ", "ES", "GC", "YM"], "target_risk": None, "name": "Daily CRT"},
+          "4h": {"markets": list(MARKETS), "target_risk": 150, "name": "4-hour CRT v2"}}
 TAKE = ("A+", "A", "B")
-MAX_RISK_USD = 500  # skip trades that risk more than this on 1 micro contract
-START_BALANCE = 10000  # pretend practice-account balance for the live ledger
+MAX_RISK_USD = 500       # skip trades where 1 micro risks more than this
+START_BALANCE = 10000    # practice balance per strategy
+GOOD_4H = ("strong_close", "key_level", "fvg", "session")
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/%s?interval=%s&range=%s&includePrePost=true"
-
 UA = "Mozilla/5.0 (compatible; daytrading-bot-crt/1.0; paper-trading research)"
 
 def fetch(sym, interval, rng, path):
@@ -38,13 +48,34 @@ def window(hhmm):
     return ("evening" if x >= 1080 or x < 120 else "london" if x < 300 else "ny_open" if 510 <= x < 660
             else "ny_afternoon" if 810 <= x < 930 else "other")
 
-def load():
-    try: return json.load(open(LEDGER))
-    except (OSError, ValueError): return {"trades": []}
+def v2_grade(t):
+    n = 1 + sum(ck not in t["fails"] for ck in GOOD_4H)
+    return {5: "A+", 4: "A", 3: "B"}.get(n, "C")
 
-def update(backfill=False):
+def load():
+    try: led = json.load(open(LEDGER))
+    except (OSError, ValueError): led = {"trades": []}
+    for t in led["trades"]:  # trades from before there were two strategies
+        t.setdefault("strategy", "daily"); t.setdefault("candle", "daily"); t.setdefault("contracts", 1)
+        t.setdefault("usd", t.get("usd_1_micro", 0.0))
+    return led
+
+def setups(strategy, mkt, h, m, cost, last_done):
+    if strategy == "daily":
+        D = bt.daily(bt.bars(h)); m15 = bt.bars(m); first = bt.session(m15[0][0]); out = []
+        for i in range(22, len(D)):
+            if D[i][0] <= first or D[i][0] > last_done: continue
+            for side in ("long", "short"):
+                t = bt.grade_and_trade(D, i, m15, side, cost)
+                if t: t["candle"] = "daily"; out.append(t)
+        return out
+    out = [t for t in crt4h.all_trades(h, m, cost) if dt.date.fromisoformat(t["date"]) <= last_done]
+    for t in out: t["grade_v1"] = t["grade"]; t["grade"] = v2_grade(t)
+    return out
+
+def update(backfill=()):
     os.makedirs(DATA, exist_ok=True)
-    led = load(); have = {(t["market"], t["date"], t["side"]) for t in led["trades"]}
+    led = load(); have = {(t["strategy"], t["market"], t["date"], t["side"], t["candle"]) for t in led["trades"]}
     now = dt.datetime.now(bt.NY)
     last_done = now.date() if now.hour >= 17 else now.date() - dt.timedelta(days=1)  # sessions finished by now
     added = 0
@@ -53,55 +84,66 @@ def update(backfill=False):
         if not (fetch(sym, "1h", "120d", h) and fetch(sym, "15m", "60d", m)):
             print("%s: no data today, skipped" % mkt); continue
         time.sleep(2)
-        D = bt.daily(bt.bars(h)); m15 = bt.bars(m); first = bt.session(m15[0][0])
-        for i in range(22, len(D)):
-            if D[i][0] <= first or D[i][0] > last_done: continue
-            found = [t for side in ("long", "short") if (mkt, str(D[i][0]), side) not in have
-                     for t in [bt.grade_and_trade(D, i, m15, side, cost)] if t]
-            for t in sorted(found, key=lambda t: (t["entry_time"] < "18:00", t["entry_time"])):  # session starts 6 PM
-                risk_usd = round(t["risk_pts"] * usd, 2)
-                taken_today = any(x["market"] == mkt and x["date"] == t["date"] and x["taken"] for x in led["trades"])
-                why = ("grade C" if t["grade"] not in TAKE else "risk $%.0f over the $%d cap" % (risk_usd, MAX_RISK_USD)
-                       if risk_usd > MAX_RISK_USD else "already traded %s today" % mkt if taken_today else "")
-                t.update({"market": mkt, "micro": micro, "risk_usd": risk_usd, "usd_1_micro": round(t["points"] * usd, 2),
-                          "taken": not why, "skip_reason": why, "window": window(t["entry_time"]),
-                          "source": "backfill" if backfill else "live"})
+        for strategy, cfg in STRATS.items():
+            if mkt not in cfg["markets"]: continue
+            found = [t for t in setups(strategy, mkt, h, m, cost, last_done)
+                     if (strategy, mkt, t["date"], t["side"], t["candle"]) not in have]
+            # within a session, earlier entries first (the session starts at 6 PM New York)
+            for t in sorted(found, key=lambda t: (t["date"], t["entry_time"] < "18:00", t["entry_time"])):
+                r1 = t["risk_pts"] * usd
+                n = 1 if not cfg["target_risk"] else max(1, int(cfg["target_risk"] // r1)) if r1 > 0 else 1
+                taken_today = any(x["strategy"] == strategy and x["market"] == mkt and x["date"] == t["date"] and x["taken"]
+                                  for x in led["trades"])
+                why = ("grade C" if t["grade"] not in TAKE else "1 micro risks $%.0f, over the $%d cap" % (r1, MAX_RISK_USD)
+                       if r1 > MAX_RISK_USD else "already traded %s today" % mkt if taken_today else "")
+                t.update({"strategy": strategy, "market": mkt, "micro": micro, "contracts": n,
+                          "risk_usd": round(r1 * n, 2), "usd_1_micro": round(t["points"] * usd, 2),
+                          "usd": round(t["points"] * usd * n, 2), "taken": not why, "skip_reason": why,
+                          "window": window(t["entry_time"]), "source": "backfill" if strategy in backfill else "live"})
                 led["trades"].append(t); added += 1
-    led["trades"].sort(key=lambda t: (t["date"], t["market"], t["side"]))
+    led["trades"].sort(key=lambda t: (t["date"], t["strategy"], t["market"], t["entry_time"] < "18:00", t["entry_time"]))
     json.dump(led, open(LEDGER, "w"), indent=1)
     print("added %d setups; ledger has %d" % (added, len(led["trades"])))
 
 def stats(ts):
     if not ts: return "   0 trades"
-    w = sum(t["points"] > 0 for t in ts); R = sum(t["R"] for t in ts); usd = sum(t["usd_1_micro"] for t in ts)
-    return "%4d trades  win %3.0f%%  avg %+.2fR  total %+6.2fR  %+8.0f $ (1 micro)" % (len(ts), 100 * w / len(ts), R / len(ts), R, usd)
+    w = sum(t["points"] > 0 for t in ts); R = sum(t["R"] for t in ts); usd = sum(t["usd"] for t in ts)
+    return "%4d trades  won %3.0f%%  avg %+.2fR  total %+6.2fR  %+8.0f $" % (len(ts), 100 * w / len(ts), R / len(ts), R, usd)
 
 def report():
     T = load()["trades"]
-    live = [t for t in T if t["source"] == "live" and t["taken"]]
-    pnl = sum(t["usd_1_micro"] for t in live)
-    print("== PRACTICE BALANCE: $%s  (started at $%s, %+.0f $ from %d live trades, 1 micro each)" % (
-        format(round(START_BALANCE + pnl, 2), ",.2f"), format(START_BALANCE, ","), pnl, len(live)))
-    bf = [t for t in T if t["source"] == "backfill" and t["taken"]]
-    if bf: print("   (backfill, last ~2 months before going live: %+.0f $ from %d trades)" % (sum(t["usd_1_micro"] for t in bf), len(bf)))
-    for label, sel in (("ALL (backfill + live)", T), ("LIVE only", [t for t in T if t["source"] == "live"])):
-        print("== %s" % label)
-        print("  bot's trades (A+/A/B, <= $%d risk): %s" % (MAX_RISK_USD, stats([t for t in sel if t["taken"]])))
-        for w in ("evening", "london", "ny_open", "ny_afternoon", "other"):
-            print("     %-13s %s" % (w, stats([t for t in sel if t["taken"] and t.get("window") == w])))
-        for mkt in MARKETS:
-            print("  %-3s" % mkt)
-            for g in ("A+", "A", "B", "C"):
-                print("     %-2s %s" % (g, stats([t for t in sel if t["market"] == mkt and t["grade"] == g])))
-    today = [t for t in T if t["source"] == "live"][-12:]
-    if today:
-        print("== latest live setups")
-        for t in today:
-            print("  %s %s %-5s %-2s %s entry %s stop %s target %s -> %s %+.2fR (%+.0f $/micro)%s" % (
-                t["date"], t["market"], t["side"], t["grade"], t["entry_time"], t["entry"], t["stop"], t["target"],
-                t["result"], t["R"], t["usd_1_micro"], "  [TAKEN]" if t["taken"] else "  (skipped: %s)" % t.get("skip_reason", "")))
+    for strategy, cfg in STRATS.items():
+        S = [t for t in T if t["strategy"] == strategy]
+        live = [t for t in S if t["source"] == "live" and t["taken"]]
+        pnl = sum(t["usd"] for t in live)
+        sizing = "about $%d risk per trade" % cfg["target_risk"] if cfg["target_risk"] else "1 micro per trade"
+        print("######## %s (%s; %s)" % (cfg["name"], ", ".join(MARKETS[m][1] for m in cfg["markets"]), sizing))
+        print("== PRACTICE BALANCE: $%s  (started at $%s, %+.0f $ from %d live trades)" % (
+            format(round(START_BALANCE + pnl, 2), ",.2f"), format(START_BALANCE, ","), pnl, len(live)))
+        bf = [t for t in S if t["source"] == "backfill" and t["taken"]]
+        if bf: print("   backfill (before going live): %s" % stats(bf))
+        for label, sel in (("LIVE", [t for t in S if t["source"] == "live"]), ("ALL (backfill + live)", S)):
+            tk = [t for t in sel if t["taken"]]
+            print("== %s  bot's trades: %s" % (label, stats(tk)))
+            for g in ("A+", "A", "B"): print("     grade %-2s     %s" % (g, stats([t for t in tk if t["grade"] == g])))
+            print("     (C, not traded) %s" % stats([t for t in sel if t["grade"] == "C"]))
+            for w in ("evening", "london", "ny_open", "ny_afternoon", "other"):
+                s = [t for t in tk if t.get("window") == w]
+                if s: print("     %-13s %s" % (w, stats(s)))
+            for mkt in cfg["markets"]:
+                s = [t for t in tk if t["market"] == mkt]
+                if s: print("     %-4s %-8s %s" % (MARKETS[mkt][1], "", stats(s)))
+    latest = [t for t in T if t["source"] == "live"][-15:]
+    if latest:
+        print("######## latest live setups (times are New York)")
+        for t in latest:
+            print("  %s %-5s %-4s %-5s %-2s %s entry %s stop %s target %s -> %s %+.2fR %+.0f $ (%d micro)%s" % (
+                t["date"], t["strategy"], t["micro"], t["side"], t["grade"], t["entry_time"], t["entry"], t["stop"],
+                t["target"], t["result"], t["R"], t["usd"], t["contracts"],
+                "  [TAKEN]" if t["taken"] else "  (skipped: %s)" % t.get("skip_reason", "")))
 
 if __name__ == "__main__":
     cmd = (sys.argv + ["report"])[1]
-    if cmd == "update": update("--backfill" in sys.argv)
+    bf = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--backfill=")), ())
+    if cmd == "update": update(tuple(bf))
     report()
