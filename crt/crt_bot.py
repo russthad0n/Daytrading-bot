@@ -7,7 +7,7 @@
            A+ = sweep + all 4, A = 3 of 4, B = 2 of 4. Sized to about $150 of risk with whole micros.
 
 Rules for both: A+, A and B setups are traded; C is only logged. 1 trade per market per day per strategy.
-Skip a trade if 1 micro would risk more than $500. Fills are simulated on completed 15-minute candles.
+Skip a trade if 1 micro would risk more than $500. Loss stops per strategy: after net -$600 in a day no new trades\nuntil the next session; after net -$1,000 in a week none until Monday (open trades still run to their stop/target).\nFills are simulated on completed 15-minute candles.
 Run once each weekday after the CME close (5 PM New York).
 Usage: crt_bot.py update [--backfill=4h,daily] | report
 """
@@ -73,35 +73,49 @@ def setups(strategy, mkt, h, m, cost, last_done):
     for t in out: t["grade_v1"] = t["grade"]; t["grade"] = v2_grade(t)
     return out
 
+DAILY_STOP_USD = 600     # after net -$600 in a day, no new trades until the next session (per strategy)
+WEEKLY_STOP_USD = 1000   # after net -$1,000 in a week, no new trades until next Monday (per strategy)
+
 def update(backfill=()):
     os.makedirs(DATA, exist_ok=True)
     led = load(); have = {(t["strategy"], t["market"], t["date"], t["side"], t["candle"]) for t in led["trades"]}
     now = dt.datetime.now(bt.NY)
     last_done = now.date() if now.hour >= 17 else now.date() - dt.timedelta(days=1)  # sessions finished by now
-    added = 0
+    cand = []
     for mkt, (sym, micro, usd, cost) in MARKETS.items():
         h, m = os.path.join(DATA, mkt + "_1h.json"), os.path.join(DATA, mkt + "_15m.json")
         if not (fetch(sym, "1h", "120d", h) and fetch(sym, "15m", "60d", m)):
             print("%s: no data today, skipped" % mkt); continue
         time.sleep(2)
         for strategy, cfg in STRATS.items():
-            if mkt not in cfg["markets"]: continue
-            found = [t for t in setups(strategy, mkt, h, m, cost, last_done)
-                     if (strategy, mkt, t["date"], t["side"], t["candle"]) not in have]
-            # within a session, earlier entries first (the session starts at 6 PM New York)
-            for t in sorted(found, key=lambda t: (t["date"], t["entry_time"] < "18:00", t["entry_time"])):
-                r1 = t["risk_pts"] * usd
-                n = 1 if not cfg["target_risk"] else max(1, int(cfg["target_risk"] // r1)) if r1 > 0 else 1
-                taken_today = any(x["strategy"] == strategy and x["market"] == mkt and x["date"] == t["date"] and x["taken"]
-                                  for x in led["trades"])
-                why = ("grade C" if t["grade"] not in TAKE else "1 micro risks $%.0f, over the $%d cap" % (r1, MAX_RISK_USD)
-                       if r1 > MAX_RISK_USD else "already traded %s today" % mkt if taken_today else "")
-                t.update({"strategy": strategy, "market": mkt, "micro": micro, "contracts": n,
-                          "risk_usd": round(r1 * n, 2), "usd_1_micro": round(t["points"] * usd, 2),
-                          "usd": round(t["points"] * usd * n, 2), "taken": not why, "skip_reason": why,
-                          "window": window(t["entry_time"]), "source": "backfill" if strategy in backfill else "live"})
-                led["trades"].append(t); added += 1
-    led["trades"].sort(key=lambda t: (t["date"], t["strategy"], t["market"], t["entry_time"] < "18:00", t["entry_time"]))
+            if mkt in cfg["markets"]:
+                cand += [(strategy, mkt, t) for t in setups(strategy, mkt, h, m, cost, last_done)
+                         if (strategy, mkt, t["date"], t["side"], t["candle"]) not in have]
+    # decide in time order across all markets (a session starts at 6 PM New York), so the loss stops see earlier trades
+    order = lambda t: (t["date"], t["entry_time"] < "18:00", t["entry_time"])
+    added = 0
+    for strategy, mkt, t in sorted(cand, key=lambda c: (c[0],) + order(c[2])):
+        cfg = STRATS[strategy]; sym, micro, usd, cost = MARKETS[mkt]
+        r1 = t["risk_pts"] * usd
+        n = 1 if not cfg["target_risk"] else max(1, int(cfg["target_risk"] // r1)) if r1 > 0 else 1
+        mine = [x for x in led["trades"] if x["strategy"] == strategy and x["taken"]]
+        d = dt.date.fromisoformat(t["date"]); monday = d - dt.timedelta(days=d.weekday())
+        earlier = [x for x in mine if order(x) < order(t)]
+        day_pnl = sum(x["usd"] for x in earlier if x["date"] == t["date"])
+        week_pnl = sum(x["usd"] for x in earlier if monday <= dt.date.fromisoformat(x["date"]) <= d)
+        taken_today = any(x["market"] == mkt and x["date"] == t["date"] for x in mine)
+        why = ("grade C" if t["grade"] not in TAKE
+               else "1 micro risks $%.0f, over the $%d cap" % (r1, MAX_RISK_USD) if r1 > MAX_RISK_USD
+               else "already traded %s today" % mkt if taken_today
+               else "daily stop: down $%.0f today" % -day_pnl if day_pnl <= -DAILY_STOP_USD
+               else "weekly stop: down $%.0f this week" % -week_pnl if week_pnl <= -WEEKLY_STOP_USD else "")
+        t.update({"strategy": strategy, "market": mkt, "micro": micro, "contracts": n,
+                  "risk_usd": round(r1 * n, 2), "usd_1_micro": round(t["points"] * usd, 2),
+                  "usd": round(t["points"] * usd * n, 2), "taken": not why, "skip_reason": why,
+                  "window": window(t["entry_time"]), "source": "backfill" if strategy in backfill else "live"})
+        if why.startswith(("daily stop", "weekly stop")): print("LOSS STOP:", strategy, mkt, t["date"], why)
+        led["trades"].append(t); added += 1
+    led["trades"].sort(key=lambda t: (t["strategy"],) + order(t))
     json.dump(led, open(LEDGER, "w"), indent=1)
     print("added %d setups; ledger has %d" % (added, len(led["trades"])))
 
