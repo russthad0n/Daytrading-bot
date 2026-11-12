@@ -2,7 +2,7 @@
 """CRT paper-trading bot (simulated ledger) on micro futures. Two strategies, each with its own practice balance:
 
   daily  - daily CRT (backtest.py), 15-minute entries, on MNQ, MES, MGC, MYM. 1 micro per trade.
-  4h     - 4-hour CRT v2 (crt4h.py), 15-minute entries, on MNQ, MES, MGC, MYM, M2K, MCL, SIL, M6E.
+  4h     - 4-hour CRT v2 (crt4h.py), pullback entries on 15 minutes, half out at target + half runner, on MNQ, MES, MGC, MYM, M2K, MCL, SIL, M6E.
            Graded on the 4 checks that helped in testing (strong close, key level swept, fair value gap, session):
            A+ = sweep + all 4, A = 3 of 4, B = 2 of 4. Sized to about $150 of risk with whole micros.
 
