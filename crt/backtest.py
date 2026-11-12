@@ -102,8 +102,8 @@ def grade_and_trade(D, i, m15, side, cost=None):
     score = sum(checks.values())
     g = "A+" if score == 7 else "A" if score == 6 else "B" if score >= 4 else "C"
     return {"date": str(d3), "side": side, "grade": g, "score": score, "entry_time": ts.strftime("%H:%M"),
-            "entry": round(px, 2), "stop": round(stop, 2), "target": round(target, 2), "risk_pts": round(risk, 2),
-            "result": out, "points": round(pts, 2), "R": round(pts / risk, 2), "fails": [k for k, v in checks.items() if not v]}
+            "entry": round(px, 4), "stop": round(stop, 4), "target": round(target, 4), "risk_pts": round(risk, 4),
+            "result": out, "points": round(pts, 4), "R": round(pts / risk, 2), "fails": [k for k, v in checks.items() if not v]}
 
 def main(h_path, m_path):
     if h_path == "duka": m15 = duka(m_path); D = daily(m15)
