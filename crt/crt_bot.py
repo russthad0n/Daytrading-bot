@@ -25,6 +25,7 @@ MARKETS = {"NQ": ("NQ=F", "MNQ", 2.0, 1.0), "ES": ("ES=F", "MES", 5.0, 0.5),
 STRATS = {"daily": {"markets": ["NQ", "ES", "GC", "YM"], "target_risk": None, "name": "Daily CRT"},
           "4h": {"markets": list(MARKETS), "target_risk": 150, "name": "4-hour CRT v2"}}
 TAKE = ("A+", "A", "B")
+LIVE_START = {"daily": "2026-11-11", "4h": "2026-11-12"}  # first live session; older setups are history, never "live"
 MAX_RISK_USD = 500       # skip trades where 1 micro risks more than this
 START_BALANCE = 10000    # practice balance per strategy
 GOOD_4H = ("strong_close", "key_level", "fvg", "session")
@@ -90,7 +91,8 @@ def update(backfill=()):
         for strategy, cfg in STRATS.items():
             if mkt in cfg["markets"]:
                 cand += [(strategy, mkt, t) for t in setups(strategy, mkt, h, m, cost, last_done)
-                         if (strategy, mkt, t["date"], t["side"], t["candle"]) not in have]
+                         if (strategy, mkt, t["date"], t["side"], t["candle"]) not in have
+                         and (strategy in backfill or t["date"] >= LIVE_START[strategy])]
     # decide in time order across all markets (a session starts at 6 PM New York), so the loss stops see earlier trades
     order = lambda t: (t["date"], t["entry_time"] < "18:00", t["entry_time"])
     added = 0
