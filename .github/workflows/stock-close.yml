@@ -1,0 +1,40 @@
+name: Stock bot - close out and day report (paper)
+# 19:30 UTC = 1:30 PM Regina. The job waits until 3:49 PM New York time, then closes every paper position.
+on:
+  schedule:
+    - cron: "30 19 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: stock-bot-close
+  cancel-in-progress: false
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for 3:49 PM New York time, close positions, write the report
+        env:
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+        run: |
+          if [ -z "$APCA_API_KEY_ID" ]; then echo "No Alpaca keys in the repository secrets yet, so nothing to do."; exit 0; fi
+          python3 - <<'PY'
+          import datetime as dt, time
+          from zoneinfo import ZoneInfo
+          ny = ZoneInfo("America/New_York"); now = dt.datetime.now(ny)
+          target = now.replace(hour=15, minute=49, second=0, microsecond=0)
+          if now < target: print("waiting until 3:49 PM New York"); time.sleep((target - now).total_seconds())
+          PY
+          t=$(TZ=America/New_York date +%H%M)
+          if [ "$t" -lt 1600 ]; then python3 bot.py flatten; else echo "Market already closed, not closing positions now."; fi
+          d=$(TZ=America/New_York date +%F)
+          mkdir -p logs/github
+          { echo "# Stock bot day report $d (GitHub)"; echo; echo '```'; python3 bot.py report; echo '```'; } > "logs/github/$d-close.md"
+          cat "logs/github/$d-close.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add logs/github && git commit -qm "Day report $d (GitHub)" || exit 0
+          git pull -q --rebase && git push -q
