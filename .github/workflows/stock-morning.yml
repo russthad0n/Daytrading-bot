@@ -1,9 +1,11 @@
 name: Stock bot - morning run (paper)
-# GitHub schedules use UTC. 13:05 UTC = 7:05 AM Regina (8:05 New York in winter, 9:05 in summer).
-# The bot waits for the opening range by itself, trades 9:50-11:00 New York time, then stops.
+# GitHub schedules use UTC and New York changes its clocks, so this is scheduled twice (13:20 and 14:20 UTC) and only
+# the run that lands between 9:00 and 10:45 AM New York time does anything (the other ends in seconds). That keeps the
+# job short (about 1 h 45 min a day) so it fits GitHub's free minutes. The bot trades 9:50-11:00 New York time.
 on:
   schedule:
-    - cron: "5 13 * * 1-5"
+    - cron: "20 13 * * 1-5"
+    - cron: "20 14 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,12 +18,22 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+      - name: Is it the right time? (9:00-10:45 AM New York, and not already run today)
+        id: when
+        run: |
+          d=$(TZ=America/New_York date +%F); t=$(TZ=America/New_York date +%H%M)
+          git pull -q --rebase || true
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -f "logs/github/$d-morning.log" ]; then echo "Already ran today."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$t" -ge 900 ] && [ "$t" -lt 1045 ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "Not the trading window ($t New York)."; echo "go=no" >> "$GITHUB_OUTPUT"; fi
       - name: Install the trader skills (the reviewed version)
+        if: steps.when.outputs.go == 'yes'
         run: |
           git clone -q https://github.com/Jakeschincariol/day-trader-skill.git /tmp/dts
           git -C /tmp/dts checkout -q 3d0f4ef
           mkdir -p ~/.claude/skills && cp -r /tmp/dts/trader-* ~/.claude/skills/
       - name: Run the bot (Alpaca PAPER account only)
+        if: steps.when.outputs.go == 'yes'
         env:
           APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
@@ -29,12 +41,12 @@ jobs:
           if [ -z "$APCA_API_KEY_ID" ]; then echo "No Alpaca keys in the repository secrets yet, so nothing to do."; exit 0; fi
           python3 bot.py run
       - name: Save today's bot log to the repo
-        if: always()
+        if: always() && steps.when.outputs.go == 'yes'
         run: |
           d=$(TZ=America/New_York date +%F)
           [ -f ~/autotrader/trader/bot.log ] || exit 0
           mkdir -p logs/github
-          grep "^$d" ~/autotrader/trader/bot.log > "logs/github/$d-morning.log" || true
+          grep "^$d" ~/autotrader/trader/bot.log > "logs/github/$d-morning.log" || echo "$d (no log lines)" > "logs/github/$d-morning.log"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add logs/github && git commit -qm "Bot log $d (morning run on GitHub)" || exit 0

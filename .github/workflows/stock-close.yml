@@ -1,8 +1,10 @@
 name: Stock bot - close out and day report (paper)
-# 19:30 UTC = 1:30 PM Regina. The job waits until 3:49 PM New York time, then closes every paper position.
+# Scheduled at 19:44 and 20:44 UTC (New York changes its clocks); only the run that lands between 3:40 and 4:00 PM
+# New York time closes positions, after waiting until 3:49 PM. The other run ends in seconds.
 on:
   schedule:
-    - cron: "30 19 * * 1-5"
+    - cron: "44 19 * * 1-5"
+    - cron: "44 20 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,7 +14,7 @@ concurrency:
 jobs:
   close:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Wait for 3:49 PM New York time, close positions, write the report
@@ -21,6 +23,8 @@ jobs:
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
         run: |
           if [ -z "$APCA_API_KEY_ID" ]; then echo "No Alpaca keys in the repository secrets yet, so nothing to do."; exit 0; fi
+          t0=$(TZ=America/New_York date +%H%M)
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && { [ "$t0" -lt 1530 ] || [ "$t0" -ge 1600 ]; }; then echo "Not close-out time ($t0 New York)."; exit 0; fi
           python3 - <<'PY'
           import datetime as dt, time
           from zoneinfo import ZoneInfo
