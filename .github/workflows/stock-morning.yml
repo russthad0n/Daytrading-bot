@@ -1,11 +1,13 @@
-name: Stock bot - morning run (paper)
-# GitHub schedules use UTC and New York changes its clocks, so this is scheduled twice (13:20 and 14:20 UTC) and only
-# the run that lands between 9:00 and 10:45 AM New York time does anything (the other ends in seconds). That keeps the
-# job short (about 1 h 45 min a day) so it fits GitHub's free minutes. The bot trades 9:50-11:00 New York time.
+name: Stock bot - morning BACKUP run (paper)
+# BACKUP for the copy of the bot that Claude runs. Claude saves logs/heartbeat/<date>-claude.txt when it starts the bot.
+# Around 9:40 AM New York this job checks for that note: if it's there, it does nothing (about 1 minute); if not
+# (Claude usage ran out or the run is late), it runs the bot itself. Duplicate trades are prevented either way
+# (client order ids + sync from Alpaca). GitHub schedules use UTC and New York changes its clocks, so this is
+# scheduled twice (13:40 and 14:40 UTC); only the run that lands between 9:30 and 10:45 AM New York does anything.
 on:
   schedule:
-    - cron: "20 13 * * 1-5"
-    - cron: "20 14 * * 1-5"
+    - cron: "40 13 * * 1-5"
+    - cron: "40 14 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,14 +20,15 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
-      - name: Is it the right time? (9:00-10:45 AM New York, and not already run today)
+      - name: Is it needed? (9:30-10:45 AM New York, Claude hasn't started the bot today, not already run here)
         id: when
         run: |
           d=$(TZ=America/New_York date +%F); t=$(TZ=America/New_York date +%H%M)
           git pull -q --rebase || true
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ -f "logs/github/$d-morning.log" ]; then echo "Already ran today."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if [ "$t" -ge 900 ] && [ "$t" -lt 1045 ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "Not the trading window ($t New York)."; echo "go=no" >> "$GITHUB_OUTPUT"; fi
+          if [ -f "logs/heartbeat/$d-claude.txt" ]; then echo "Claude is running the bot today; backup not needed."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$t" -ge 930 ] && [ "$t" -lt 1045 ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "Not the trading window ($t New York)."; echo "go=no" >> "$GITHUB_OUTPUT"; fi
       - name: Install the trader skills (the reviewed version)
         if: steps.when.outputs.go == 'yes'
         run: |
@@ -49,5 +52,5 @@ jobs:
           grep "^$d" ~/autotrader/trader/bot.log > "logs/github/$d-morning.log" || echo "$d (no log lines)" > "logs/github/$d-morning.log"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add logs/github && git commit -qm "Bot log $d (morning run on GitHub)" || exit 0
+          git add logs/github && git commit -qm "Bot log $d (backup morning run on GitHub)" || exit 0
           git pull -q --rebase && git push -q
