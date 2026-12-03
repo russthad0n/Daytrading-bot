@@ -1,10 +1,10 @@
 name: Stock bot - close out and day report (paper)
-# Scheduled at 19:44 and 20:44 UTC (New York changes its clocks); only the run that lands between 3:40 and 4:00 PM
-# New York time closes positions, after waiting until 3:49 PM. The other run ends in seconds.
+# Scheduled every 10 minutes from 18:00 to 20:50 UTC (New York changes its clocks, and GitHub often starts scheduled
+# runs late). The first run that lands between 2:30 and 4:00 PM New York waits until 3:49 PM, closes positions and
+# writes the report; every other run ends in seconds.
 on:
   schedule:
-    - cron: "44 19 * * 1-5"
-    - cron: "44 20 * * 1-5"
+    - cron: "*/10 18-20 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   close:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Wait for 3:49 PM New York time, close positions, write the report
@@ -23,8 +23,12 @@ jobs:
           APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
         run: |
           if [ -z "$APCA_API_KEY_ID" ]; then echo "No Alpaca keys in the repository secrets yet, so nothing to do."; exit 0; fi
-          t0=$(TZ=America/New_York date +%H%M)
-          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && { [ "$t0" -lt 1530 ] || [ "$t0" -ge 1600 ]; }; then echo "Not close-out time ($t0 New York)."; exit 0; fi
+          t0=$(TZ=America/New_York date +%H%M); d0=$(TZ=America/New_York date +%F)
+          git pull -q --rebase || true
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            if [ "$t0" -lt 1430 ] || [ "$t0" -ge 1600 ]; then echo "Not close-out time ($t0 New York)."; exit 0; fi
+            if [ -f "logs/github/$d0-close.md" ]; then echo "Already closed out today."; exit 0; fi
+          fi
           python3 - <<'PY'
           import datetime as dt, time
           from zoneinfo import ZoneInfo
