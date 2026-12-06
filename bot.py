@@ -5,11 +5,21 @@ from zoneinfo import ZoneInfo
 SK = os.path.expanduser("~/.claude/skills"); HOME = os.path.expanduser("~/autotrader")
 API = "https://paper-api.alpaca.markets/v2"; NY = ZoneInfo("America/New_York"); STATE = "trader/state/broker.json"
 WATCH = "AAPL MSFT NVDA AMD TSLA META AMZN GOOGL NFLX AVGO PLTR MU COIN JPM XOM UBER".split()
-CFG = {"budget": 15000, "cash_buffer_pct": 10, "max_position_pct": 75, "max_order_usd": 7500, "min_order_usd": 5,
-       "max_loss_per_trade_usd": 100, "max_daily_loss_usd": 300, "max_trades_per_day": 3, "max_orders_per_day": 10,
+# Simulated $50k prop account (no margin): $45k usable after the 10% buffer, a third per trade so 3 slots fill.
+CFG = {"budget": 50000, "cash_buffer_pct": 10, "max_position_pct": 30, "max_order_usd": 15000, "min_order_usd": 5,
+       "max_loss_per_trade_usd": 250, "max_daily_loss_usd": 750, "max_trades_per_day": 3, "max_orders_per_day": 10,
        "min_reward_risk": 1.0, "require_stop": True, "no_entries_before": "09:45", "no_entries_after": "11:00",
        "flat_by": "15:55", "fractional": False, "broker": "alpaca", "paper": True, "blocked": [], "pdt_guard": False,
        "allow_options": False, "allow_margin": False, "allow_short": False}
+# Prop rules tracked on top of the $100k Alpaca paper account: balance = $50k + P/L since the start date.
+# End-of-day trailing drawdown of $2,000 that stops trailing at the starting balance; target +$3,000.
+PROP = {"size": 50000, "start": "2026-12-07", "base_equity": 100883.96, "trailing_dd": 2000, "profit_target": 3000}
+def prop_status():
+    eq = float(api("GET", "/account")["equity"]); bal = lambda e: PROP["size"] + e - PROP["base_equity"]
+    try: hist = [float(e) for e in api("GET", "/account/portfolio/history?timeframe=1D&start=%sT00:00:00Z" % PROP["start"]).get("equity") or [] if e]
+    except Exception: hist = []
+    hw = max([PROP["size"]] + [bal(e) for e in hist]); floor = min(hw - PROP["trailing_dd"], PROP["size"])
+    return round(bal(eq), 2), round(hw, 2), round(floor, 2)
 def now(): return dt.datetime.now(NY)
 def log(msg):
     line = "%s  %s" % (now().strftime("%Y-%m-%d %H:%M:%S ET"), msg); print(line, flush=True)
@@ -87,7 +97,7 @@ def try_symbol(sym, today):
         why = "; ".join(str(x) for r in (v or {}).get("results", []) for x in (r.get("reasons") or []))
         return log("%s: BLOCKED by risk check: %s" % (sym, why or out.strip()[-200:]))
     o = load("trader/orders.json", {})["orders"][0]; p = o["plan"]
-    if p["max_loss"] < 0.25 * CFG["max_loss_per_trade_usd"]:  # leftover budget only buys a crumb; keep the slot
+    if p["max_loss"] < 0.25 * CFG["max_loss_per_trade_usd"] and o["qty"] * p["entry"] < 0.25 * CFG["max_order_usd"]:  # leftover budget only buys a crumb; keep the slot
         return log("%s: SKIPPED, budget left only allows %s share(s) (max loss $%s)" % (sym, o["qty"], p["max_loss"]))
     body = {"symbol": o["symbol"], "qty": o["qty"], "side": "buy", "type": "market", "time_in_force": "day",
             "order_class": "bracket", "take_profit": {"limit_price": o["take_profit_limit_price"]},
@@ -108,6 +118,9 @@ def run():
     stop_at = now().replace(hour=11, minute=0, second=0, microsecond=0)
     log("bot started: watching %d stocks for opening-range breakouts until 11:00 ET" % len(WATCH))
     sync_state(today)
+    b, hw, floor = prop_status()
+    log("prop $50k: balance $%.2f, high-water $%.2f, drawdown floor $%.2f (room $%.2f)" % (b, hw, floor, b - floor))
+    if b - floor < CFG["max_loss_per_trade_usd"]: return log("prop: too close to the drawdown floor; no new trades today")
     seen = {r["symbol"] for r in todays(today)}
     while now() < stop_at:
         n = now(); wait = (5 - n.minute % 5) * 60 - n.second + 20  # just after each 5-minute bar closes
@@ -129,6 +142,9 @@ def report():
     acct = api("GET", "/account"); pos = api("GET", "/positions")
     print("Account equity $%s (cash $%s). Open positions: %s" % (acct["equity"], acct["cash"],
           ", ".join("%s %s sh, P/L $%s" % (p["symbol"], p["qty"], p["unrealized_pl"]) for p in pos) or "none"))
+    b, hw, floor = prop_status()
+    print("Prop $50k (sim): balance $%.2f (P/L %+.2f of the $%d target), high-water $%.2f, drawdown floor $%.2f, room $%.2f"
+          % (b, b - PROP["size"], PROP["profit_target"], hw, floor, b - floor))
     for o in orders:
         for x in [o] + (o.get("legs") or []):
             print("  %s %s %s %s  status=%s  filled %s @ %s  %s" % (x["symbol"], x["side"], x["qty"], x["type"],
