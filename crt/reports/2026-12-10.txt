@@ -1,0 +1,76 @@
+added 4 setups; ledger has 351
+######## Daily CRT (MNQ, MES, MGC, MYM; 1 micro per trade)
+== PRACTICE BALANCE: $9,500.00  (started at $10,000, -500 $ from 2 live trades)
+   backfill (before going live):    5 trades  won  80%  avg +0.96R  total  +4.78R      +822 $
+== LIVE  bot's trades:    2 trades  won   0%  avg -1.00R  total  -2.01R      -500 $
+     grade A+        0 trades
+     grade A         0 trades
+     grade B         2 trades  won   0%  avg -1.00R  total  -2.01R      -500 $
+     (C, not traded)   17 trades  won  59%  avg +0.11R  total  +1.85R      +237 $
+     evening          2 trades  won   0%  avg -1.00R  total  -2.01R      -500 $
+     MNQ              1 trades  won   0%  avg -1.00R  total  -1.00R      -430 $
+     MYM              1 trades  won   0%  avg -1.01R  total  -1.01R       -70 $
+== ALL (backfill + live)  bot's trades:    7 trades  won  57%  avg +0.40R  total  +2.77R      +322 $
+     grade A+        0 trades
+     grade A         0 trades
+     grade B         7 trades  won  57%  avg +0.40R  total  +2.77R      +322 $
+     (C, not traded)   79 trades  won  51%  avg -0.03R  total  -2.12R     +1875 $
+     evening          7 trades  won  57%  avg +0.40R  total  +2.77R      +322 $
+     MNQ              2 trades  won  50%  avg +0.55R  total  +1.11R      +220 $
+     MES              2 trades  won 100%  avg +0.60R  total  +1.20R      +372 $
+     MGC              1 trades  won   0%  avg -1.01R  total  -1.01R      -477 $
+     MYM              2 trades  won  50%  avg +0.73R  total  +1.47R      +206 $
+######## 4-hour CRT v2 (MNQ, MES, MGC, MYM, M2K, MCL, SIL, M6E; about $150 risk per trade)
+== PRACTICE BALANCE: $10,222.88  (started at $10,000, +223 $ from 21 live trades)
+   backfill (before going live):   50 trades  won  70%  avg +0.39R  total +19.32R     +2663 $
+== LIVE  bot's trades:   21 trades  won  67%  avg +0.02R  total  +0.49R      +223 $
+     grade A+        0 trades
+     grade A         2 trades  won 100%  avg +1.01R  total  +2.02R      +239 $
+     grade B        19 trades  won  63%  avg -0.08R  total  -1.53R       -16 $
+     (C, not traded)   46 trades  won  65%  avg +0.20R  total  +9.34R     +1803 $
+     evening          3 trades  won  33%  avg -0.51R  total  -1.52R      -316 $
+     london           7 trades  won  86%  avg +0.12R  total  +0.86R      +374 $
+     ny_open          2 trades  won  50%  avg +0.40R  total  +0.79R       +96 $
+     ny_afternoon     6 trades  won  67%  avg +0.10R  total  +0.62R       +89 $
+     other            3 trades  won  67%  avg -0.09R  total  -0.26R       -21 $
+     MNQ              3 trades  won  67%  avg -0.03R  total  -0.10R       +74 $
+     MES              2 trades  won  50%  avg -0.49R  total  -0.98R      -144 $
+     MGC              3 trades  won  67%  avg +0.24R  total  +0.71R      +121 $
+     MYM              3 trades  won  67%  avg -0.25R  total  -0.76R       -68 $
+     M2K              6 trades  won  67%  avg +0.24R  total  +1.43R      +159 $
+     MCL              2 trades  won  50%  avg -0.17R  total  -0.33R        +4 $
+     M6E              2 trades  won 100%  avg +0.26R  total  +0.52R       +78 $
+== ALL (backfill + live)  bot's trades:   71 trades  won  69%  avg +0.28R  total +19.81R     +2886 $
+     grade A+        0 trades
+     grade A        10 trades  won  90%  avg +0.36R  total  +3.56R      +474 $
+     grade B        61 trades  won  66%  avg +0.27R  total +16.25R     +2412 $
+     (C, not traded)  174 trades  won  48%  avg -0.07R  total -11.93R     -3623 $
+     evening         18 trades  won  67%  avg +0.59R  total +10.56R     +1156 $
+     london          21 trades  won  76%  avg +0.12R  total  +2.45R      +326 $
+     ny_open          4 trades  won  50%  avg +0.12R  total  +0.48R       +64 $
+     ny_afternoon    10 trades  won  60%  avg +0.06R  total  +0.58R       -10 $
+     other           18 trades  won  72%  avg +0.32R  total  +5.74R     +1351 $
+     MNQ              7 trades  won  71%  avg +0.09R  total  +0.64R      +199 $
+     MES              8 trades  won  75%  avg +0.15R  total  +1.19R      +233 $
+     MGC             13 trades  won  62%  avg +0.12R  total  +1.50R      +618 $
+     MYM             10 trades  won  70%  avg +0.19R  total  +1.89R      +339 $
+     M2K             15 trades  won  80%  avg +0.69R  total +10.30R     +1282 $
+     MCL              7 trades  won  71%  avg +0.23R  total  +1.60R      +322 $
+     SIL              3 trades  won   0%  avg -0.77R  total  -2.30R      -828 $
+     M6E              8 trades  won  75%  avg +0.62R  total  +4.99R      +720 $
+######## latest live setups (times are New York)
+  2026-11-19 daily MNQ  short B  20:15 entry 27395.5 stop 27609.75 target 26658.5 -> stop -1.00R -430 $ (1 micro)  [TAKEN]
+  2026-11-24 daily MGC  short B  21:45 entry 3639.3 stop 3691.0 target 3502.8999 -> close +1.62R +839 $ (1 micro)  (skipped: 1 micro risks $517, over the $500 cap)
+  2026-11-26 daily MNQ  long  C  19:00 entry 26178.25 stop 25027.5 target 27036.0 -> close +0.18R +421 $ (1 micro)  (skipped: grade C)
+  2026-11-26 daily MES  long  C  19:00 entry 7220.0 stop 6982.5 target 7298.25 -> close +0.11R +136 $ (1 micro)  (skipped: grade C)
+  2026-11-26 daily MGC  long  B  21:15 entry 3613.5 stop 3453.8 target 3676.7 -> close +0.04R +66 $ (1 micro)  (skipped: 1 micro risks $1597, over the $500 cap)
+  2026-12-02 daily MYM  long  C  22:00 entry 51032.0 stop 50730.0 target 51103.0 -> target +0.23R +34 $ (1 micro)  (skipped: grade C)
+  2026-12-02 daily MYM  short B  22:45 entry 50974.0 stop 51111.0 target 50774.0 -> stop -1.01R -70 $ (1 micro)  [TAKEN]
+  2026-12-03 daily MGC  long  C  20:45 entry 3688.0 stop 3594.8 target 3704.2 -> target +0.17R +159 $ (1 micro)  (skipped: grade C)
+  2026-12-03 daily MGC  short C  23:45 entry 3678.0 stop 3706.0 target 3613.1001 -> stop -1.01R -283 $ (1 micro)  (skipped: grade C)
+  2026-12-03 daily MES  short C  00:45 entry 7410.75 stop 7438.25 target 7342.25 -> target +2.47R +340 $ (1 micro)  (skipped: grade C)
+  2026-12-04 daily MES  long  C  20:00 entry 7411.25 stop 7315.5 target 7438.25 -> stop -1.01R -481 $ (1 micro)  (skipped: grade C)
+  2026-12-04 daily MYM  long  C  20:00 entry 51179.0 stop 50680.0 target 51496.0 -> close -0.78R -194 $ (1 micro)  (skipped: grade C)
+  2026-12-07 daily MYM  short C  19:15 entry 50800.0 stop 51469.0 target 50680.0 -> target +0.18R +59 $ (1 micro)  (skipped: grade C)
+  2026-12-08 daily MGC  short C  19:30 entry 3793.8 stop 3847.8 target 3653.8999 -> close +0.18R +99 $ (1 micro)  (skipped: grade C)
+  2026-12-09 daily MYM  long  C  00:30 entry 50541.0 stop 50306.0 target 50988.0 -> target +1.89R +222 $ (1 micro)  (skipped: grade C)
