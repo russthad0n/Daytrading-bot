@@ -8739,6 +8739,38 @@
    "source": "live"
   },
   {
+   "date": "2026-12-11",
+   "candle": "14:00",
+   "side": "short",
+   "grade": "B",
+   "score": 3,
+   "entry_time": "15:30",
+   "signal_time": "15:00",
+   "entry": 49137.0,
+   "stop": 49524.0,
+   "target": 49063.0,
+   "risk_pts": 387.0,
+   "result": "target + runner break-even",
+   "points": 35.0,
+   "R": 0.09,
+   "fails": [
+    "strong_close",
+    "key_level"
+   ],
+   "grade_v1": "B",
+   "strategy": "4h",
+   "market": "YM",
+   "micro": "MYM",
+   "contracts": 1,
+   "risk_usd": 193.5,
+   "usd_1_micro": 17.5,
+   "usd": 17.5,
+   "taken": true,
+   "skip_reason": "",
+   "window": "other",
+   "source": "live"
+  },
+  {
    "date": "2026-09-03",
    "side": "long",
    "grade": "B",
