@@ -1,4 +1,4 @@
-added 5 setups; ledger has 370
+added 4 setups; ledger has 374
 ######## Daily CRT (MNQ, MES, MGC, MYM; 1 micro per trade)
 == PRACTICE BALANCE: $9,458.00  (started at $10,000, -542 $ from 3 live trades)
    backfill (before going live):    5 trades  won  80%  avg +0.96R  total  +4.78R      +822 $
@@ -6,7 +6,7 @@ added 5 setups; ledger has 370
      grade A+        0 trades
      grade A         0 trades
      grade B         3 trades  won   0%  avg -0.70R  total  -2.09R      -542 $
-     (C, not traded)   23 trades  won  57%  avg +0.09R  total  +2.03R       -34 $
+     (C, not traded)   24 trades  won  54%  avg +0.04R  total  +1.02R      -416 $
      evening          2 trades  won   0%  avg -1.00R  total  -2.01R      -500 $
      london           1 trades  won   0%  avg -0.08R  total  -0.08R       -42 $
      MNQ              1 trades  won   0%  avg -1.00R  total  -1.00R      -430 $
@@ -16,7 +16,7 @@ added 5 setups; ledger has 370
      grade A+        0 trades
      grade A         0 trades
      grade B         8 trades  won  50%  avg +0.34R  total  +2.69R      +280 $
-     (C, not traded)   85 trades  won  51%  avg -0.02R  total  -1.94R     +1605 $
+     (C, not traded)   86 trades  won  50%  avg -0.03R  total  -2.95R     +1222 $
      evening          7 trades  won  57%  avg +0.40R  total  +2.77R      +322 $
      london           1 trades  won   0%  avg -0.08R  total  -0.08R       -42 $
      MNQ              2 trades  won  50%  avg +0.55R  total  +1.11R      +220 $
@@ -30,7 +30,7 @@ added 5 setups; ledger has 370
      grade A+        0 trades
      grade A         2 trades  won 100%  avg +1.01R  total  +2.02R      +239 $
      grade B        22 trades  won  68%  avg +0.01R  total  +0.17R      +634 $
-     (C, not traded)   54 trades  won  61%  avg +0.20R  total +10.79R     +1939 $
+     (C, not traded)   57 trades  won  61%  avg +0.18R  total +10.32R     +1915 $
      evening          5 trades  won  60%  avg +0.02R  total  +0.09R      +317 $
      london           7 trades  won  86%  avg +0.12R  total  +0.86R      +374 $
      ny_open          2 trades  won  50%  avg +0.40R  total  +0.79R       +96 $
@@ -47,7 +47,7 @@ added 5 setups; ledger has 370
      grade A+        0 trades
      grade A        10 trades  won  90%  avg +0.36R  total  +3.56R      +474 $
      grade B        64 trades  won  67%  avg +0.28R  total +17.95R     +3062 $
-     (C, not traded)  182 trades  won  47%  avg -0.06R  total -10.48R     -3487 $
+     (C, not traded)  185 trades  won  48%  avg -0.06R  total -10.95R     -3511 $
      evening         20 trades  won  70%  avg +0.61R  total +12.17R     +1789 $
      london          21 trades  won  76%  avg +0.12R  total  +2.45R      +326 $
      ny_open          4 trades  won  50%  avg +0.12R  total  +0.48R       +64 $
@@ -62,7 +62,6 @@ added 5 setups; ledger has 370
      SIL              3 trades  won   0%  avg -0.77R  total  -2.30R      -828 $
      M6E              8 trades  won  75%  avg +0.62R  total  +4.99R      +720 $
 ######## latest live setups (times are New York)
-  2026-12-03 daily MGC  long  C  20:45 entry 3688.0 stop 3594.8 target 3704.2 -> target +0.17R +159 $ (1 micro)  (skipped: grade C)
   2026-12-03 daily MGC  short C  23:45 entry 3678.0 stop 3706.0 target 3613.1001 -> stop -1.01R -283 $ (1 micro)  (skipped: grade C)
   2026-12-03 daily MES  short C  00:45 entry 7410.75 stop 7438.25 target 7342.25 -> target +2.47R +340 $ (1 micro)  (skipped: grade C)
   2026-12-04 daily MES  long  C  20:00 entry 7411.25 stop 7315.5 target 7438.25 -> stop -1.01R -481 $ (1 micro)  (skipped: grade C)
@@ -77,3 +76,4 @@ added 5 setups; ledger has 370
   2026-12-15 daily MNQ  short C  20:00 entry 26302.5 stop 26767.5 target 25638.25 -> close +0.53R +492 $ (1 micro)  (skipped: grade C)
   2026-12-15 daily MES  short C  20:00 entry 7065.5 stop 7194.25 target 6990.5 -> target +0.58R +372 $ (1 micro)  (skipped: grade C)
   2026-12-15 daily MGC  short B  03:45 entry 3721.0 stop 3770.5 target 3662.3 -> close -0.08R -42 $ (1 micro)  [TAKEN]
+  2026-12-16 daily MGC  long  C  22:00 entry 3711.3 stop 3673.3 target 3770.5 -> stop -1.01R -383 $ (1 micro)  (skipped: grade C)
